@@ -1257,7 +1257,7 @@
 
     </div>
   </main>
-
+  <audio id="bgSong" src="song.mp3" loop preload="auto"></audio>
   <!-- ==================== 5. زر التحكم بالصوت ==================== -->
   <button id="soundToggle" type="button" aria-label="كتم أو تشغيل الصوت">
     <!-- أيقونة الصوت المفعّل -->
@@ -1317,7 +1317,21 @@
     let hasTransitioned = false;
     let soundEnabled    = true;
     let audioCtx        = null;
-    let lastKnockTime   = 0;
+        let lastKnockTime   = 0;
+
+    const bgSong = document.getElementById('bgSong');
+    function startSong() {
+      bgSong.volume = 0;
+      bgSong.muted = !soundEnabled;
+      const p = bgSong.play();
+      if (p && p.catch) p.catch(() => {});
+      let v = 0;
+      const fade = setInterval(() => {
+        v = Math.min(0.6, v + 0.02);
+        bgSong.volume = v;
+        if (v >= 0.6) clearInterval(fade);
+      }, 100);
+    }
 
     /* =========================================================================
        توليد صوت طرق باب خشبي واقعي عبر Web Audio API (بدون الحاجة لملفات صوت إضافية)
@@ -1431,8 +1445,8 @@
         startDoorOpeningSequence();
       }
     }
-
     function startDoorOpeningSequence() {
+      startSong();
       // إخفاء نص الباب بنعومة
       setTimeout(() => {
         introUi.classList.add('fade-out');
@@ -1455,7 +1469,7 @@
 
       let playbackStarted = false;
       const playPromise = doorVideo.play();
-
+  
       if (playPromise && typeof playPromise.then === 'function') {
         playPromise.then(() => {
           playbackStarted = true;
@@ -1549,6 +1563,7 @@
       soundEnabled = !soundEnabled;
       doorVideo.muted = !soundEnabled;
       bgVideo.muted   = !soundEnabled;
+      bgSong.muted   = !soundEnabled;
 
       if (soundEnabled) {
         iconSoundOn.style.display  = 'block';
