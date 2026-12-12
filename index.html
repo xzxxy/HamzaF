@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>دعوة زفاف | اسم العريس & اسم العروس</title>
+  <title>دعوة عقد قرآن | حمزة &  فاطمة</title>
 
   <!-- خطوط عربية مطابقة ومناسبة للتصميم -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -803,7 +803,20 @@
     .locked-box:active {
       transform: scale(0.98);
     }
-
+    /* ---------- تأكيد الحضور ---------- */
+    .rsvp-field { width: 100%; margin-top: 16px; padding: 14px 16px; border-radius: 16px; border: 1px solid rgba(226,190,120,0.38); background: rgba(255,248,235,0.08); color: var(--cream); font-family: 'Tajawal', sans-serif; font-size: 1.05rem; text-align: center; outline: none; }
+    .rsvp-field::placeholder { color: rgba(245,235,214,0.55); }
+    .rsvp-field:focus { border-color: var(--gold-bright); }
+    .rsvp-buttons { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+    .rsvp-btn { width: 100%; padding: 14px 16px; border-radius: 16px; border: 1px solid rgba(226,190,120,0.38); font-family: 'Tajawal', sans-serif; font-size: 1.05rem; font-weight: 700; cursor: pointer; transition: transform 0.2s ease, opacity 0.2s ease; }
+    .rsvp-btn:active { transform: scale(0.98); }
+    .rsvp-btn:disabled { opacity: 0.5; pointer-events: none; }
+    .rsvp-yes { background: linear-gradient(135deg, rgba(226,190,120,0.35), rgba(157,115,196,0.3)); color: var(--gold-bright); }
+    .rsvp-no { background: rgba(255,248,235,0.06); color: var(--ivory); }
+    .rsvp-msg { display: none; margin-top: 14px; padding: 12px 14px; border-radius: 14px; font-family: 'Tajawal', sans-serif; font-weight: 700; text-align: center; }
+    .rsvp-msg.show { display: block; }
+    .rsvp-msg.ok { background: rgba(120,200,150,0.18); color: #bff0cf; }
+    .rsvp-msg.err { background: rgba(230,110,130,0.2); color: #ffc2cc; }
     /* ---------- تنويهات ---------- */
     .notes-list {
       list-style: none;
@@ -1185,7 +1198,7 @@
         </div>
         <h2 class="section-title">مكان الحفل</h2>
         <div class="locked-stack">
-                  <div class="locked-stack">
+              
           <div class="locked-box">
             <span>📍</span>
             <span>مزرعة الديرة - الدجيل</span>
@@ -1196,7 +1209,19 @@
           </a>
         </div>
       </section>
-
+      <!-- تأكيد الحضور -->
+      <section class="invite-card reveal" id="rsvpCard">
+        <h2 class="section-title">تأكيد الحضور</h2>
+        <div id="rsvpForm">
+          <input id="rsvpName" class="rsvp-field" type="text" maxlength="80" placeholder="اكتب اسمك الكامل" autocomplete="name">
+          <input id="rsvpWebsite" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;opacity:0;height:0">
+          <div class="rsvp-buttons">
+            <button type="button" class="rsvp-btn rsvp-yes" id="rsvpYes">نعم، سأحضر</button>
+            <button type="button" class="rsvp-btn rsvp-no" id="rsvpNo">أعتذر عن الحضور</button>
+          </div>
+        </div>
+        <div class="rsvp-msg" id="rsvpMsg" role="status"></div>
+      </section>
       <!-- تنويهات -->
       <section class="invite-card reveal">
         <h2 class="section-title">تنويهات</h2>
@@ -1287,8 +1312,8 @@
       // الجمعة 18 كانون الأول 2026 الساعة 7:00 مساءً (الشهر في JS يبدأ من 0 لذا ديسمبر = 11)
             targetDate: new Date(2026, 11, 26, 16, 0, 0),
       // صيغة التقويم: 20261218T190000 إلى 20261218T230000
-      calStart: '20261218T190000',
-      calEnd: '20261218T230000'
+      calStart: '20261226T160000',
+      calEnd: '20261226T200000''
     };
 
     /* =========================================================================
@@ -1636,7 +1661,7 @@
         'PRODID:-//Wedding Invitation//AR',
         'CALSCALE:GREGORIAN',
         'BEGIN:VEVENT',
-        'UID:wedding-20261218@invitation',
+        'UID:wedding-20261226@invitation',
         'DTSTAMP:20261212T120000Z',
         'DTSTART:' + EVENT_CONFIG.calStart,
         'DTEND:' + EVENT_CONFIG.calEnd,
@@ -1744,6 +1769,46 @@
       }
       draw();
     }
+  </script>
+  <script>
+(function () {
+  var nameEl = document.getElementById('rsvpName');
+  var honey = document.getElementById('rsvpWebsite');
+  var yes = document.getElementById('rsvpYes');
+  var no = document.getElementById('rsvpNo');
+  var msg = document.getElementById('rsvpMsg');
+  var form = document.getElementById('rsvpForm');
+  var sending = false;
+
+  function show(ok, text) {
+    msg.className = 'rsvp-msg show ' + (ok ? 'ok' : 'err');
+    msg.textContent = text;
+  }
+
+  function send(status) {
+    if (sending) return;
+    var name = nameEl.value.trim();
+    if (name.length < 2) { show(false, 'اكتب اسمك الكامل.'); return; }
+    sending = true;
+    yes.disabled = no.disabled = true;
+    fetch('/.netlify/functions/rsvp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: name, status: status, website: honey.value })
+    }).then(function (r) {
+      if (!r.ok) throw new Error(String(r.status));
+      form.style.display = 'none';
+      show(true, status === 'yes' ? 'تم تأكيد حضورك، شرفتونا ننتظركم بكل حب.' : 'وصلنا اعتذارك، نقدّر ردك.');
+    }).catch(function () {
+      sending = false;
+      yes.disabled = no.disabled = false;
+      show(false, 'تعذر الإرسال، حاول مرة ثانية.');
+    });
+  }
+
+  yes.addEventListener('click', function () { send('yes'); });
+  no.addEventListener('click', function () { send('no'); });
+})();
   </script>
 </body>
 </html>
